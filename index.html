@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>الشرقاوي ماركت - النظام المتكامل</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <style>
+        :root {
+            --primary: #002d5a;
+            --accent: #0056b3;
+            --bg: #f0f4f8; 
+            --white: #ffffff;
+            --card-radius: 25px;
+            --shadow: 0 10px 20px rgba(0, 45, 90, 0.08); 
+            --card-shadow: 0 15px 35px rgba(0, 0, 0, 0.1); 
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
+        body { background-color: var(--bg); color: var(--primary); overflow-x: hidden; padding-bottom: 100px; }
+
+        #splash { position: fixed; inset: 0; background: var(--primary); display: flex; justify-content: center; align-items: center; z-index: 99999; transition: 0.8s; }
+        #splash.hidden { transform: translateY(-100%); }
+
+        .admin-gear { position: fixed; top: 15px; left: 15px; width: 40px; height: 40px; background: white; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: var(--shadow); z-index: 3000; cursor: pointer; border: 1px solid #ddd; }
+
+        header { background: var(--white); padding: 40px 15px; text-align: center; border-radius: 0 0 40px 40px; box-shadow: var(--shadow); margin-bottom: 20px; }
+
+        .sticky-nav { position: sticky; top: 0; background: var(--bg); z-index: 1000; padding: 10px 0; }
+        .tabs { display: flex; overflow-x: auto; padding: 10px 15px; gap: 12px; scrollbar-width: none; }
+        .tab { padding: 10px 22px; background: var(--white); border-radius: 15px; white-space: nowrap; font-weight: 700; cursor: pointer; box-shadow: var(--shadow); }
+        .tab.active { background: var(--primary); color: white; }
+
+        .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px; padding: 15px; max-width: 1200px; margin: 0 auto; }
+        
+        .card { background: var(--white); border-radius: var(--card-radius); padding: 15px; box-shadow: var(--card-shadow); position: relative; display: flex; flex-direction: column; justify-content: space-between; transition: 0.3s; }
+        .card.out-of-stock { opacity: 0.6; filter: grayscale(1); }
+        .out-of-stock-label { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(-15deg); background: red; color: white; padding: 5px 15px; border-radius: 10px; font-weight: bold; z-index: 10; border: 2px solid white; }
+
+        .img-box { width: 100%; height: 110px; background: #fafbfc; border-radius: 20px; margin-bottom: 10px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid #f0f0f0; }
+        .img-box img { width: 100%; height: 100%; object-fit: contain; }
+
+        .price { font-size: 14px; font-weight: 900; color: var(--accent); text-align: center; margin-bottom: 8px; }
+        .btn-order { width: 100%; padding: 10px; border: none; background: var(--primary); color: white; border-radius: 12px; font-weight: 700; cursor: pointer; }
+        
+        .selected-weights-list { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
+        .weight-tag { background: #eef2f7; border: 1px solid #ddd; padding: 3px 8px; border-radius: 8px; font-size: 11px; display: flex; align-items: center; gap: 5px; }
+        .weight-tag i { color: red; cursor: pointer; }
+
+        .cart-bar { position: fixed; bottom: 20px; left: 20px; z-index: 2000; }
+        #cart-fab { width: 70px; height: 70px; background: var(--primary); color: white; border-radius: 50%; display: none; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 10px 25px rgba(0,0,0,0.3); border: 3px solid white; cursor: pointer; }
+
+        .full-screen-view { display: none; position: fixed; inset: 0; background: white; z-index: 5000; padding: 20px; overflow-y: auto; }
+
+        .admin-nav { display: flex; justify-content: center; gap: 10px; margin-bottom: 20px; background: #eee; padding: 5px; border-radius: 15px; }
+        .admin-nav-btn { flex: 1; padding: 10px; border: none; border-radius: 12px; font-weight: bold; cursor: pointer; background: transparent; }
+        .admin-nav-btn.active { background: var(--primary); color: white; }
+
+        .stat-card { background: white; padding: 15px; border-radius: 20px; box-shadow: var(--shadow); text-align: center; }
+        .admin-input { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 10px; }
+        .admin-item-row { display: flex; justify-content: space-between; align-items: center; background: #f9f9f9; padding: 10px; border-radius: 12px; margin-bottom: 8px; border: 1px solid #eee; }
+        
+        .sheet-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); z-index: 4000; align-items: flex-end; }
+        .sheet-content { background: white; width: 100%; padding: 25px; border-radius: 25px 25px 0 0; text-align: center; max-height: 80vh; overflow-y: auto; }
+
+        .btn-qty { padding: 5px 15px; background: var(--primary); color: white; border-radius: 10px; border: none; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div id="splash"><h1 style="color:white; font-size:3.5rem; font-weight:900;">الشرقاوي</h1></div>
+<div class="admin-gear" onclick="checkAdmin()"><i class="fas fa-cog"></i></div>
+
+<header>
+    <h1><b>الشرقاوي ماركت</b></h1>
+    <h3>من عندنا لحد باب بيتك</h3>
+</header>
+
+<div class="sticky-nav">
+    <div class="tabs" id="tabs"></div>
+    <div style="padding:0 15px;"><input type="text" id="search" placeholder="ابحث عن منتج..." oninput="renderProducts()" class="admin-input" style="border-radius:20px;"></div>
+</div>
+
+<main class="grid" id="product-grid"></main>
+
+<div class="cart-bar">
+    <div id="cart-fab" onclick="openInvoice()">
+        <span id="cart-count">0</span>
+        <span style="font-size:10px; font-weight:bold;">طلب</span>
+    </div>
+</div>
+
+<div id="admin-view" class="full-screen-view" style="background:#f4f7f6;">
+    <div style="max-width:600px; margin:0 auto; padding-bottom:50px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h2>لوحة الإدارة</h2>
+            <button onclick="closeAdmin()" style="background:red; color:white; border:none; padding:8px 15px; border-radius:10px;">إغلاق</button>
+        </div>
+
+        <div class="admin-nav">
+            <button class="admin-nav-btn active" id="nav-prod" onclick="switchAdminTab('prod')">المنتجات</button>
+            <button class="admin-nav-btn" id="nav-sales" onclick="switchAdminTab('sales')">المبيعات</button>
+        </div>
+
+        <div id="admin-prod-section">
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:15px; margin-bottom:20px;">
+                <div class="stat-card"><h3>المنتجات</h3><h2 id="stat-p-count">0</h2></div>
+                <div class="stat-card"><h3>الأقسام</h3><h2 id="stat-c-count">0</h2></div>
+            </div>
+            <div style="background:white; padding:20px; border-radius:20px; margin-bottom:20px;">
+                <h3>إضافة منتج جديد</h3>
+                <input type="text" id="p-name" class="admin-input" placeholder="اسم المنتج">
+                <input type="number" id="p-price" class="admin-input" placeholder="السعر">
+                <select id="p-cat-select" class="admin-input"></select>
+                <select id="p-type-select" class="admin-input">
+                    <option value="w">بالوزن</option>
+                    <option value="f">بالقطعة</option>
+                </select>
+                <label style="font-size: 12px; font-weight: bold; display: block; margin-top: 10px;">صورة المنتج:</label>
+                <input type="file" id="p-img" class="admin-input" accept="image/*">
+                <button onclick="addNewProduct()" style="width:100%; background:green; color:white; padding:15px; border:none; border-radius:12px; font-weight:bold; margin-top:10px;">حفظ المنتج</button>
+            </div>
+            <div style="background:white; padding:20px; border-radius:20px; margin-bottom:20px;">
+                <h3>إدارة الأقسام</h3>
+                <div id="admin-cats-list" style="margin-bottom:15px;"></div>
+                <div style="display:flex; gap:10px;">
+                    <input type="text" id="new-cat-name" class="admin-input" placeholder="اسم القسم الجديد">
+                    <button onclick="addCat()" style="background:var(--primary); color:white; border:none; padding:0 20px; border-radius:12px;">إضافة</button>
+                </div>
+            </div>
+            <div id="admin-products-control"></div>
+        </div>
+
+        <div id="admin-sales-section" style="display:none;">
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:10px; margin-bottom:20px;">
+                <div class="stat-card"><h6>يومي</h6><h4 id="sale-day">0</h4></div>
+                <div class="stat-card"><h6>أسبوعي</h6><h4 id="sale-week">0</h4></div>
+                <div class="stat-card"><h6>شهري</h6><h4 id="sale-month">0</h4></div>
+            </div>
+            <div class="stat-card" style="margin-bottom:20px;">
+                <canvas id="salesChart"></canvas>
+            </div>
+            <div class="stat-card">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="invoice-view" class="full-screen-view">
+    <div style="max-width:500px; margin:0 auto; text-align:center;">
+        <h2>مراجعة الطلب</h2>
+        <div id="invoice-list" style="text-align:right; margin-top:20px;"></div>
+        <div style="background:var(--primary); color:white; padding:20px; border-radius:20px; margin-top:20px;">
+            <h3>الإجمالي: <span id="total-price">0</span> ج</h3>
+        </div>
+        <button onclick="showCustomerScreen()" style="width:100%; background:green; color:white; padding:18px; border:none; border-radius:15px; font-weight:bold; margin-top:20px;">تأكيد البيانات</button>
+        <button onclick="closeInvoice()" style="margin-top:15px; color:red; border:none; background:none;">تعديل الطلب</button>
+    </div>
+</div>
+
+<div id="customer-view" class="full-screen-view">
+    <div style="max-width:500px; margin:0 auto;">
+        <h2 style="text-align:center;">بيانات التوصيل</h2>
+        <input type="text" id="c-name" class="admin-input" placeholder="الاسم بالكامل">
+        <input type="tel" id="c-phone" class="admin-input" placeholder="رقم الهاتف">
+        <input type="text" id="c-address" class="admin-input" placeholder="العنوان بالتفصيل">
+        <button onclick="sendToWhatsApp()" style="width:100%; background:#25d366; color:white; padding:18px; border:none; border-radius:15px; font-weight:bold; margin-top:10px;">إرسال للواتساب</button>
+        <button onclick="document.getElementById('customer-view').style.display='none'" style="width:100%; margin-top:10px; border:none; background:none;">رجوع</button>
+    </div>
+</div>
+
+<div class="sheet-overlay" id="weight-sheet">
+    <div class="sheet-content">
+        <h3 id="w-title"></h3>
+        
+        <div id="selected-weights-in-sheet" class="selected-weights-list" style="margin-bottom: 15px; border-bottom: 1px solid #eee; padding-bottom: 10px;"></div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:20px 0;" id="weight-options"></div>
+        <input type="number" id="w-custom" class="admin-input" placeholder="أو مبلغ بالجنيه..." style="text-align:center;">
+        <button onclick="addWeight(document.getElementById('w-custom').value + ' ج')" style="width:100%; padding:10px; border:none; border-radius:10px; background:#eee; margin-bottom:15px;">إضافة مبلغا</button>
+        <button onclick="closeSheet()" style="width:100%; background:var(--primary); color:white; padding:15px; border-radius:15px; border:none; font-weight:bold;">تم</button>
+    </div>
+</div>
+
+<script>
+    let allProducts = JSON.parse(localStorage.getItem('my_products')) || [
+        { id: 1, name: "جبنة براميلي", cat: "الألبان", price: 160, type: "w", inStock: true, img: "" },
+        { id: 2, name: "لانشون حلواني", cat: "لحوم باردة", price: 240, type: "w", inStock: true, img: "" }
+    ];
+    let dynamicCats = JSON.parse(localStorage.getItem('my_categories')) || ["الألبان", "لحوم باردة", "المعلبات"];
+    let salesData = JSON.parse(localStorage.getItem('my_sales')) || [];
+    let cart = {}; 
+    let activeCat = "الكل";
+    let selectedProd = null;
+    let myChart = null;
+    let mySalesChart = null;
+
+    window.onload = () => {
+        setTimeout(() => document.getElementById('splash').classList.add('hidden'), 1000);
+        renderUI();
+    };
+
+    function renderUI() {
+        const tabsBox = document.getElementById('tabs');
+        tabsBox.innerHTML = ["الكل", ...dynamicCats].map(c => `<div class="tab ${activeCat === c ? 'active' : ''}" onclick="filterCat('${c}')">${c}</div>`).join('');
+        renderProducts();
+        updateAdminStats();
+    }
+
+    function renderProducts() {
+        const grid = document.getElementById('product-grid');
+        const q = document.getElementById('search').value.toLowerCase();
+        const filtered = allProducts.filter(p => (activeCat === "الكل" || p.cat === activeCat) && p.name.toLowerCase().includes(q));
+        
+        grid.innerHTML = filtered.map(p => {
+            const itemsInCart = Object.values(cart).filter(item => item.productId === p.id);
+            const count = (p.type === 'f') ? (cart[p.id]?.qty || 0) : itemsInCart.length;
+            const imgSrc = p.img || `https://via.placeholder.com/150?text=${p.name}`;
+
+            return `
+                <div class="card ${!p.inStock ? 'out-of-stock' : ''}">
+                    ${!p.inStock ? '<div class="out-of-stock-label">نفذت</div>' : ''}
+                    <div class="img-box"><img src="${imgSrc}"></div>
+                    <h3 style="font-size:14px; text-align:center; height:40px;">${p.name}</h3>
+                    <div class="price">${p.price} ج ${p.type === 'w' ? '/ كيلو' : ''}</div>
+                    ${p.type === 'f' ? `
+                        <div style="display:flex; gap:10px; align-items:center; justify-content:center;">
+                            <button onclick="updateQty('${p.id}', -1)" class="btn-qty" ${!p.inStock ? 'disabled' : ''}>-</button>
+                            <span style="font-weight:bold;">${count}</span>
+                            <button onclick="updateQty('${p.id}', 1)" class="btn-qty" ${!p.inStock ? 'disabled' : ''}>+</button>
+                        </div>
+                    ` : `
+                        <button class="btn-order" onclick="openWeightSheet('${p.id}')" ${!p.inStock ? 'disabled' : ''}>
+                            ${itemsInCart.length > 0 ? 'تعديل الأوزان ('+itemsInCart.length+')' : 'اطلب بالوزن'}
+                        </button>
+                        <div class="selected-weights-list">
+                            ${itemsInCart.map(i => `<div class="weight-tag"><span>${i.note}</span><i class="fas fa-times-circle" onclick="deleteSpecificItem('${i.cartId}')"></i></div>`).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+        }).join('');
+        updateCartFab();
+    }
+
+    function openWeightSheet(id) {
+        selectedProd = allProducts.find(p => p.id == id);
+        document.getElementById('w-title').innerText = selectedProd.name;
+        
+        renderWeightsInSheet(); // تحديث قائمة الأوزان داخل الـ Sheet
+
+        const p = selectedProd.price;
+        const opts = [{l:'ثمن كيلو', v:Math.round(p/8)}, {l:'ربع كيلو', v:Math.round(p/4)}, {l:'نصف كيلو', v:Math.round(p/2)}, {l:'كيلو', v:p}];
+        document.getElementById('weight-options').innerHTML = opts.map(o => `<button class="btn-order" style="background:var(--accent)" onclick="addWeight('${o.l}')">${o.l}<br><small>${o.v} ج</small></button>`).join('');
+        document.getElementById('weight-sheet').style.display = 'flex';
+    }
+
+    function renderWeightsInSheet() {
+        const itemsInCart = Object.values(cart).filter(item => item.productId === selectedProd.id);
+        const container = document.getElementById('selected-weights-in-sheet');
+        if (itemsInCart.length > 0) {
+            container.innerHTML = itemsInCart.map(i => `
+                <div class="weight-tag">
+                    <span>${i.note}</span>
+                    <i class="fas fa-times-circle" onclick="deleteSpecificItem('${i.cartId}'); renderWeightsInSheet();"></i>
+                </div>
+            `).join('');
+        } else {
+            container.innerHTML = "<small style='color:gray;'>لم يتم اختيار أوزان بعد</small>";
+        }
+    }
+
+    function addWeight(note) {
+        if(!note || note == " ج") return;
+        const cid = "w_" + Date.now() + Math.random();
+        let pr = 0;
+        if(note==='ثمن كيلو') pr=selectedProd.price/8; else if(note==='ربع كيلو') pr=selectedProd.price/4; else if(note==='نصف كيلو') pr=selectedProd.price/2; else if(note==='كيلو') pr=selectedProd.price; else pr=parseInt(note)||0;
+        cart[cid] = { cartId: cid, productId: selectedProd.id, name: selectedProd.name, note, price: Math.round(pr), type: 'w' };
+        renderProducts();
+        renderWeightsInSheet(); // تحديث العرض فور الإضافة
+    }
+
+    function deleteSpecificItem(cid) { delete cart[cid]; renderProducts(); }
+    
+    function updateQty(id, change) {
+        if(!cart[id]) cart[id] = { productId: id, name: allProducts.find(x=>x.id==id).name, qty: 0, price: allProducts.find(x=>x.id==id).price, type:'f' };
+        cart[id].qty += change; if(cart[id].qty <= 0) delete cart[id];
+        renderProducts();
+    }
+
+    function updateCartFab() {
+        let count = 0;
+        for(let key in cart) count += (cart[key].qty || 1);
+        document.getElementById('cart-fab').style.display = count > 0 ? 'flex' : 'none';
+        document.getElementById('cart-count').innerText = count;
+    }
+
+    function openInvoice() {
+        let html = "", total = 0;
+        for(let id in cart) {
+            const i = cart[id]; const itemTotal = i.type === 'f' ? (i.qty * i.price) : i.price;
+            total += itemTotal;
+            html += `<div style="display:flex;justify-content:space-between;padding:12px;border-bottom:1px solid #eee;"><span>${i.name} (${i.qty ? i.qty + ' قطع' : i.note})</span><b>${itemTotal} ج</b></div>`;
+        }
+        document.getElementById('invoice-list').innerHTML = html;
+        document.getElementById('total-price').innerText = total;
+        document.getElementById('invoice-view').style.display = 'block';
+    }
+
+    function sendToWhatsApp() {
+        const n = document.getElementById('c-name').value, p = document.getElementById('c-phone').value, a = document.getElementById('c-address').value;
+        if(!n || !p || !a) return alert("أكمل البيانات");
+        const total = document.getElementById('total-price').innerText;
+        salesData.push({ date: new Date().getTime(), amount: parseInt(total) });
+        localStorage.setItem('my_sales', JSON.stringify(salesData));
+        
+        let msg = `*طلب جديد*\nالاسم: ${n}\nالهاتف: ${p}\nالعنوان: ${a}\n\n*الطلبات:*\n`;
+        for(let id in cart) msg += `- ${cart[id].name} (${cart[id].qty || cart[id].note})\n`;
+        msg += `\n*الإجمالي: ${total} ج*`;
+        window.open(`https://wa.me/201068025604?text=${encodeURIComponent(msg)}`);
+        cart = {}; renderProducts(); closeInvoice(); document.getElementById('customer-view').style.display='none';
+    }
+
+    function switchAdminTab(type) {
+        document.querySelectorAll('.admin-nav-btn').forEach(b => b.classList.remove('active'));
+        document.getElementById('admin-prod-section').style.display = type === 'prod' ? 'block' : 'none';
+        document.getElementById('admin-sales-section').style.display = type === 'sales' ? 'block' : 'none';
+        document.getElementById('nav-' + type).classList.add('active');
+        if(type === 'sales') updateSalesDashboard();
+    }
+
+    function checkAdmin() {
+        if(prompt("كلمة السر:") === "7488665") {
+            document.getElementById('admin-view').style.display = 'block';
+            updateAdminStats();
+        }
+    }
+
+    function updateAdminStats() {
+        document.getElementById('stat-p-count').innerText = allProducts.length;
+        document.getElementById('stat-c-count').innerText = dynamicCats.length;
+        document.getElementById('p-cat-select').innerHTML = dynamicCats.map(c => `<option value="${c}">${c}</option>`).join('');
+        document.getElementById('admin-cats-list').innerHTML = dynamicCats.map((c, i) => `
+            <div class="admin-item-row">${c} <button onclick="deleteCat(${i})" style="color:red;border:none;background:none;"><i class="fas fa-trash"></i></button></div>
+        `).join('');
+
+        document.getElementById('admin-products-control').innerHTML = allProducts.map(p => `
+            <div class="admin-item-row" style="flex-direction:column; align-items:start; gap:10px; background:white; margin-bottom:15px; padding:15px;">
+                <div style="display:flex; justify-content:space-between; width:100%;">
+                    <strong>${p.name} (${p.cat})</strong>
+                    <button onclick="deleteProduct(${p.id})" style="color:red; border:none; background:none;"><i class="fas fa-trash"></i></button>
+                </div>
+                <div style="display:flex; gap:10px; width:100%;">
+                    <button onclick="toggleStock(${p.id})" style="flex:1; padding:10px; border-radius:10px; border:none; background:${p.inStock ? '#28a745' : '#dc3545'}; color:white;">
+                        ${p.inStock ? 'متوفر' : 'خلصان'}
+                    </button>
+                    <button onclick="editPrice(${p.id})" style="flex:1; padding:10px; border-radius:10px; border:none; background:#eee;">تعديل السعر</button>
+                </div>
+            </div>
+        `).join('');
+        updateCategoryChart();
+    }
+
+    function updateSalesDashboard() {
+        const now = new Date().getTime();
+        const day = 24*60*60*1000;
+        const totalDay = salesData.filter(s => now - s.date < day).reduce((a,b)=>a+b.amount, 0);
+        const totalWeek = salesData.filter(s => now - s.date < day*7).reduce((a,b)=>a+b.amount, 0);
+        const totalMonth = salesData.filter(s => now - s.date < day*30).reduce((a,b)=>a+b.amount, 0);
+
+        document.getElementById('sale-day').innerText = totalDay + " ج";
+        document.getElementById('sale-week').innerText = totalWeek + " ج";
+        document.getElementById('sale-month').innerText = totalMonth + " ج";
+
+        const ctx = document.getElementById('salesChart').getContext('2d');
+        if(mySalesChart) mySalesChart.destroy();
+        mySalesChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: salesData.slice(-7).map(s => new Date(s.date).toLocaleDateString('ar-EG')),
+                datasets: [{ label: 'المبيعات الأخيرة', data: salesData.slice(-7).map(s => s.amount), borderColor: '#0056b3', fill: true, backgroundColor: 'rgba(0,86,179,0.1)' }]
+            }
+        });
+    }
+
+    function updateCategoryChart() {
+        const ctx = document.getElementById('categoryChart').getContext('2d');
+        const data = dynamicCats.map(c => allProducts.filter(p => p.cat === c).length);
+        if(myChart) myChart.destroy();
+        myChart = new Chart(ctx, {
+            type: 'pie',
+            data: { labels: dynamicCats, datasets: [{ data, backgroundColor: ['#002d5a', '#0056b3', '#c5a059', '#28a745', '#ffc107'] }] },
+            options: { plugins: { title: { display: true, text: 'المنتجات لكل قسم' } } }
+        });
+    }
+
+    function toggleStock(id) {
+        const p = allProducts.find(x => x.id == id);
+        p.inStock = !p.inStock;
+        saveData();
+    }
+
+    function editPrice(id) {
+        const p = allProducts.find(x => x.id == id);
+        const newP = prompt("السعر الجديد:", p.price);
+        if(newP) { p.price = parseInt(newP); saveData(); }
+    }
+
+    function addNewProduct() {
+        const name = document.getElementById('p-name').value;
+        const price = document.getElementById('p-price').value;
+        const cat = document.getElementById('p-cat-select').value;
+        const type = document.getElementById('p-type-select').value;
+        const imgFile = document.getElementById('p-img').files[0];
+
+        if(!name || !price) return alert("يرجى إدخال البيانات");
+
+        if (imgFile) {
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                allProducts.push({ id: Date.now(), name, price: parseInt(price), cat, type, inStock: true, img: e.target.result });
+                saveData();
+                clearAddInputs();
+            };
+            reader.readAsDataURL(imgFile);
+        } else {
+            allProducts.push({ id: Date.now(), name, price: parseInt(price), cat, type, inStock: true, img: "" });
+            saveData();
+            clearAddInputs();
+        }
+    }
+
+    function clearAddInputs() {
+        document.getElementById('p-name').value = "";
+        document.getElementById('p-price').value = "";
+        document.getElementById('p-img').value = "";
+    }
+
+    function addCat() {
+        const name = document.getElementById('new-cat-name').value;
+        if(name) { dynamicCats.push(name); saveData(); document.getElementById('new-cat-name').value = ""; }
+    }
+
+    function deleteCat(i) { if(confirm('حذف القسم؟')) { dynamicCats.splice(i, 1); saveData(); } }
+    function deleteProduct(id) { if(confirm('حذف المنتج؟')) { allProducts = allProducts.filter(p => p.id != id); saveData(); } }
+
+    function saveData() {
+        localStorage.setItem('my_products', JSON.stringify(allProducts));
+        localStorage.setItem('my_categories', JSON.stringify(dynamicCats));
+        renderUI();
+    }
+
+    function filterCat(c) { activeCat = c; renderUI(); }
+    function closeSheet() { document.getElementById('weight-sheet').style.display = 'none'; }
+    function closeInvoice() { document.getElementById('invoice-view').style.display = 'none'; }
+    function closeAdmin() { document.getElementById('admin-view').style.display = 'none'; }
+    function showCustomerScreen() { document.getElementById('customer-view').style.display = 'block'; }
+</script>
+</body>
+</html>
